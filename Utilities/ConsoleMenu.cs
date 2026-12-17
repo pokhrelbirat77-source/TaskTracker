@@ -1,13 +1,22 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using TaskTracker.Models;
 
 namespace TaskTracker
 {
+    /// <summary>
+    /// Shows the menu and talks to the user.
+    /// The data work is done by TaskManager.
+    /// </summary>
     public class MenuManager
     {
+        // The object that stores all the tasks
+        private TaskManager _taskManager = new TaskManager();
+
         // Keeps the menu running until the user chooses to exit
         public void Run()
         {
@@ -44,7 +53,7 @@ namespace TaskTracker
                     case 0:
                         running = false;
                         Console.WriteLine();
-                        Console.WriteLine("Goodbye! Tasks will be saved here later.");
+                        Console.WriteLine("Goodbye!");
                         break;
                     default:
                         Console.WriteLine();
@@ -55,7 +64,7 @@ namespace TaskTracker
             }
         }
 
-        // Prints the main menu on the screen
+        // Prints the main menu
         private void ShowMainMenu()
         {
             Console.Clear();
@@ -73,22 +82,23 @@ namespace TaskTracker
             Console.WriteLine("-------------------------------------");
         }
 
-        // Reads the user's choice safely (no crash if they type letters)
+        // Reads the menu choice safely (no crash if the user types letters)
         private int ReadChoice()
         {
             Console.Write("Enter your choice: ");
             string input = Console.ReadLine();
 
-            if (int.TryParse(input, out int choice))
+            int choice;
+            if (int.TryParse(input, out choice))
             {
                 return choice;
             }
 
-            // -1 will fall into the "default" case in the switch
+            // -1 goes to the "default" case in the switch
             return -1;
         }
 
-        // Waits for the user so they can read the message before the menu clears
+        // Waits so the user can read the message before the menu clears
         private void Pause()
         {
             Console.WriteLine();
@@ -96,55 +106,148 @@ namespace TaskTracker
             Console.ReadLine();
         }
 
-        // ---------- Menu options (placeholders for now) ----------
+        // ---------- Menu options ----------
 
         private void AddTask()
         {
             Console.WriteLine();
-            Console.WriteLine("[Add task] - More will be revealed soon!");
+            Console.WriteLine("--- Add New Task ---");
+
+            try
+            {
+                string title = ReadText("Title: ");
+                string assignee = ReadText("Assignee: ");
+                DateTime dueDate = ReadDate("Due date (dd/MM/yyyy): ");
+                Priority priority = ReadPriority();
+
+                TaskItem task = _taskManager.CreateTask(title, assignee, dueDate, priority);
+                Console.WriteLine();
+                Console.WriteLine("Task created successfully! ID: " + task.Id);
+            }
+            catch (ArgumentException ex)
+            {
+                Console.WriteLine();
+                Console.WriteLine("Could not create task: " + ex.Message);
+            }
+
             Pause();
         }
 
         private void ViewAllTasks()
         {
             Console.WriteLine();
-            Console.WriteLine("[View all tasks] - More will be revealed soon!");
+            Console.WriteLine("--- All Tasks ---");
+
+            List<TaskItem> tasks = _taskManager.GetAllTasks();
+
+            if (tasks.Count == 0)
+            {
+                Console.WriteLine("No tasks yet.");
+            }
+            else
+            {
+                foreach (TaskItem task in tasks)
+                {
+                    Console.WriteLine(task);
+                }
+            }
+
             Pause();
         }
+
+        // ---------- Placeholders (coming soon) ----------
 
         private void UpdateTaskStatus()
         {
             Console.WriteLine();
-            Console.WriteLine("[Update task status] - More will be revealed soon!");
+            Console.WriteLine("[Update task status] - coming soon");
             Pause();
         }
 
         private void SearchTasks()
         {
             Console.WriteLine();
-            Console.WriteLine("[Search tasks] - More will be revealed soon!");
+            Console.WriteLine("[Search tasks] - coming soon");
             Pause();
         }
 
         private void SortTasks()
         {
             Console.WriteLine();
-            Console.WriteLine("[Sort tasks] - More will be revealed soon!");
+            Console.WriteLine("[Sort tasks] - coming soon");
             Pause();
         }
 
         private void ExportReport()
         {
             Console.WriteLine();
-            Console.WriteLine("[Export report] - More will be revealed soon!");
+            Console.WriteLine("[Export report] - coming soon");
             Pause();
         }
 
         private void ViewLog()
         {
             Console.WriteLine();
-            Console.WriteLine("[View activity log] - More will be revealed soon!");
+            Console.WriteLine("[View activity log] - coming soon");
             Pause();
+        }
+
+        // ---------- Input helpers ----------
+
+        // Keeps asking until the user types something (not empty)
+        private string ReadText(string prompt)
+        {
+            string input;
+
+            do
+            {
+                Console.Write(prompt);
+                input = Console.ReadLine();
+
+                if (string.IsNullOrWhiteSpace(input))
+                {
+                    Console.WriteLine("This field cannot be empty.");
+                }
+            } while (string.IsNullOrWhiteSpace(input));
+
+            return input;
+        }
+
+        // Keeps asking until the user types a valid date in dd/MM/yyyy format
+        private DateTime ReadDate(string prompt)
+        {
+            DateTime date;
+
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine();
+
+                if (DateTime.TryParseExact(input, "dd/MM/yyyy", CultureInfo.InvariantCulture,
+                                           DateTimeStyles.None, out date))
+                {
+                    return date;
+                }
+
+                Console.WriteLine("Invalid date. Example: 25/12/2026");
+            }
+        }
+
+        // Lets the user pick a priority by number
+        private Priority ReadPriority()
+        {
+            while (true)
+            {
+                Console.WriteLine("Priority: 1 = Low, 2 = Medium, 3 = High");
+                Console.Write("Choose priority: ");
+                string input = Console.ReadLine();
+
+                if (input == "1") return Priority.Low;
+                if (input == "2") return Priority.Medium;
+                if (input == "3") return Priority.High;
+
+                Console.WriteLine("Please enter 1, 2 or 3.");
+            }
         }
     }
 }
