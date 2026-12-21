@@ -19,7 +19,7 @@ namespace TaskTracker.Models
         public DateTime DueDate { get; set; }
         public DateTime CreatedDate { get; set; }
         public Priority Priority { get; set; }
-        public TaskStatus Status { get; set; }
+        public TaskState Status { get; set; }
 
         public string Title
         {
@@ -34,7 +34,7 @@ namespace TaskTracker.Models
         }
 
         // Calculated properties (not stored, so they never go out of date)
-        public bool IsOverdue => Status != TaskStatus.Done && DueDate.Date < DateTime.Today;
+        public bool IsOverdue => Status != TaskState.Done && DueDate.Date < DateTime.Today;
         public int DaysUntilDue => (DueDate.Date - DateTime.Today).Days;
 
         // Parameterless constructor: needed so the JSON library can rebuild saved tasks
@@ -43,7 +43,7 @@ namespace TaskTracker.Models
             _title = "Untitled";
             _assignee = "Unassigned";
             CreatedDate = DateTime.Now;
-            Status = TaskStatus.ToDo;
+            Status = TaskState.ToDo;
         }
 
         // Main constructor: used when a user creates a new task

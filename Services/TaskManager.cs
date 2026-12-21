@@ -8,7 +8,8 @@ using TaskTracker.Models;
 namespace TaskTracker
 {
     /// <summary>
-    /// Stores all the tasks in a List and creates new ones with unique IDs.
+    /// Stores all the tasks in a List, creates new ones with unique IDs,
+    /// finds tasks and updates their status.
     /// </summary>
     public class TaskManager
     {
@@ -36,6 +37,35 @@ namespace TaskTracker
         public List<TaskItem> GetAllTasks()
         {
             return new List<TaskItem>(_tasks);
+        }
+
+        // LINEAR SEARCH: checks each task one by one until the ID matches.
+        // Returns null if no task has that ID.
+        public TaskItem FindById(int id)
+        {
+            foreach (TaskItem task in _tasks)
+            {
+                if (task.Id == id)
+                {
+                    return task;
+                }
+            }
+
+            return null;
+        }
+
+        // Changes the status of a task. Returns false if the ID does not exist.
+        public bool UpdateStatus(int id, TaskState newStatus)
+        {
+            TaskItem task = FindById(id);
+
+            if (task == null)
+            {
+                return false;
+            }
+
+            task.Status = newStatus;
+            return true;
         }
     }
 }

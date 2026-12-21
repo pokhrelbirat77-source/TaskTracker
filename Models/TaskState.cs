@@ -8,7 +8,7 @@ namespace TaskTracker.Models
     /// <summary>
     /// The stages a task moves through as work progresses.
     /// </summary>
-    public enum TaskStatus
+    public enum TaskState
     {
         ToDo,
         InProgress,

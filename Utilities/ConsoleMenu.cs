@@ -138,31 +138,59 @@ namespace TaskTracker
             Console.WriteLine();
             Console.WriteLine("--- All Tasks ---");
 
-            List<TaskItem> tasks = _taskManager.GetAllTasks();
+            PrintTasks(_taskManager.GetAllTasks());
 
-            if (tasks.Count == 0)
+            Pause();
+        }
+
+        private void UpdateTaskStatus()
+        {
+            Console.WriteLine();
+            Console.WriteLine("--- Update Task Status ---");
+
+            // Nothing to update if there are no tasks
+            if (_taskManager.Count == 0)
             {
-                Console.WriteLine("No tasks yet.");
+                Console.WriteLine("No tasks yet. Add a task first.");
+                Pause();
+                return;
+            }
+
+            // Show the tasks so the user can see the IDs
+            PrintTasks(_taskManager.GetAllTasks());
+            Console.WriteLine();
+
+            int id = ReadInt("Enter the ID of the task to update: ");
+            TaskItem task = _taskManager.FindById(id);
+
+            if (task == null)
+            {
+                Console.WriteLine("No task found with ID " + id + ".");
+                Pause();
+                return;
+            }
+
+            Console.WriteLine();
+            Console.WriteLine("Selected: " + task);
+            Console.WriteLine("Current status: " + task.Status);
+
+            TaskState newStatus = ReadStatus();
+
+            if (newStatus == task.Status)
+            {
+                Console.WriteLine("The task already has that status. Nothing changed.");
             }
             else
             {
-                foreach (TaskItem task in tasks)
-                {
-                    Console.WriteLine(task);
-                }
+                _taskManager.UpdateStatus(id, newStatus);
+                Console.WriteLine();
+                Console.WriteLine("Task " + id + " is now: " + newStatus);
             }
 
             Pause();
         }
 
         // ---------- Placeholders (coming soon) ----------
-
-        private void UpdateTaskStatus()
-        {
-            Console.WriteLine();
-            Console.WriteLine("[Update task status] - coming soon");
-            Pause();
-        }
 
         private void SearchTasks()
         {
@@ -192,6 +220,26 @@ namespace TaskTracker
             Pause();
         }
 
+        // ---------- Display helper ----------
+
+        // Prints a list of tasks with a header row
+        private void PrintTasks(List<TaskItem> tasks)
+        {
+            if (tasks.Count == 0)
+            {
+                Console.WriteLine("No tasks yet.");
+                return;
+            }
+
+            Console.WriteLine($"{"ID",-4}{"Title",-25}{"Assignee",-15}{"Due",-12}{"Priority",-8}Status");
+            Console.WriteLine(new string('-', 75));
+
+            foreach (TaskItem task in tasks)
+            {
+                Console.WriteLine(task);
+            }
+        }
+
         // ---------- Input helpers ----------
 
         // Keeps asking until the user types something (not empty)
@@ -211,6 +259,25 @@ namespace TaskTracker
             } while (string.IsNullOrWhiteSpace(input));
 
             return input;
+        }
+
+        // Keeps asking until the user types a whole number
+        private int ReadInt(string prompt)
+        {
+            int number;
+
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine();
+
+                if (int.TryParse(input, out number))
+                {
+                    return number;
+                }
+
+                Console.WriteLine("Please enter a valid number.");
+            }
         }
 
         // Keeps asking until the user types a valid date in dd/MM/yyyy format
@@ -245,6 +312,23 @@ namespace TaskTracker
                 if (input == "1") return Priority.Low;
                 if (input == "2") return Priority.Medium;
                 if (input == "3") return Priority.High;
+
+                Console.WriteLine("Please enter 1, 2 or 3.");
+            }
+        }
+
+        // Lets the user pick a new status by number
+        private TaskState ReadStatus()
+        {
+            while (true)
+            {
+                Console.WriteLine("New status: 1 = To-Do, 2 = In Progress, 3 = Done");
+                Console.Write("Choose status: ");
+                string input = Console.ReadLine();
+
+                if (input == "1") return TaskState.ToDo;
+                if (input == "2") return TaskState.InProgress;
+                if (input == "3") return TaskState.Done;
 
                 Console.WriteLine("Please enter 1, 2 or 3.");
             }
