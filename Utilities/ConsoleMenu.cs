@@ -26,7 +26,7 @@ namespace TaskTracker
             {
                 ShowMainMenu();
                 int choice = ReadChoice();
-
+                Console.Clear(); // clears the menu once an option is chosen
                 switch (choice)
                 {
                     case 1:
