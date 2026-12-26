@@ -9,7 +9,7 @@ namespace TaskTracker
 {
     /// <summary>
     /// Stores all the tasks in a List, creates new ones with unique IDs,
-    /// finds tasks and updates their status.
+    /// finds tasks, updates their status, searches and sorts.
     /// </summary>
     public class TaskManager
     {
@@ -39,7 +39,7 @@ namespace TaskTracker
             return new List<TaskItem>(_tasks);
         }
 
-        // LINEAR SEARCH: checks each task one by one until the ID matches.
+        // LINEAR SEARCH by ID: checks each task one by one.
         // Returns null if no task has that ID.
         public TaskItem FindById(int id)
         {
@@ -54,6 +54,26 @@ namespace TaskTracker
             return null;
         }
 
+        // LINEAR SEARCH by keyword: finds tasks where the title or the assignee
+        // contains the text (capital letters are ignored).
+        public List<TaskItem> SearchByKeyword(string keyword)
+        {
+            List<TaskItem> results = new List<TaskItem>();
+
+            foreach (TaskItem task in _tasks)
+            {
+                bool inTitle = task.Title.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0;
+                bool inAssignee = task.Assignee.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0;
+
+                if (inTitle || inAssignee)
+                {
+                    results.Add(task);
+                }
+            }
+
+            return results;
+        }
+
         // Changes the status of a task. Returns false if the ID does not exist.
         public bool UpdateStatus(int id, TaskState newStatus)
         {
@@ -66,6 +86,20 @@ namespace TaskTracker
 
             task.Status = newStatus;
             return true;
+        }
+
+        // Sorts using any strategy (manual sorts we wrote ourselves)
+        public List<TaskItem> SortTasks(ISortStrategy strategy)
+        {
+            return strategy.Sort(_tasks);
+        }
+
+        // Built-in sort for comparison: List.Sort() uses CompareTo() from TaskItem
+        public List<TaskItem> SortWithBuiltIn()
+        {
+            List<TaskItem> sorted = new List<TaskItem>(_tasks);
+            sorted.Sort();
+            return sorted;
         }
     }
 }

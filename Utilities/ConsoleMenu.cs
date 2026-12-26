@@ -26,7 +26,9 @@ namespace TaskTracker
             {
                 ShowMainMenu();
                 int choice = ReadChoice();
+
                 Console.Clear(); // clears the menu once an option is chosen
+
                 switch (choice)
                 {
                     case 1:
@@ -110,7 +112,6 @@ namespace TaskTracker
 
         private void AddTask()
         {
-            Console.WriteLine();
             Console.WriteLine("--- Add New Task ---");
 
             try
@@ -135,7 +136,6 @@ namespace TaskTracker
 
         private void ViewAllTasks()
         {
-            Console.WriteLine();
             Console.WriteLine("--- All Tasks ---");
 
             PrintTasks(_taskManager.GetAllTasks());
@@ -145,7 +145,6 @@ namespace TaskTracker
 
         private void UpdateTaskStatus()
         {
-            Console.WriteLine();
             Console.WriteLine("--- Update Task Status ---");
 
             // Nothing to update if there are no tasks
@@ -190,32 +189,126 @@ namespace TaskTracker
             Pause();
         }
 
-        // ---------- Placeholders (coming soon) ----------
-
         private void SearchTasks()
         {
+            Console.WriteLine("--- Search Tasks ---");
+
+            if (_taskManager.Count == 0)
+            {
+                Console.WriteLine("No tasks yet. Add a task first.");
+                Pause();
+                return;
+            }
+
+            Console.WriteLine("1. Search by ID");
+            Console.WriteLine("2. Search by title or assignee");
+            Console.Write("Choose: ");
+            string choice = Console.ReadLine();
             Console.WriteLine();
-            Console.WriteLine("[Search tasks] - coming soon");
+
+            if (choice == "1")
+            {
+                int id = ReadInt("Enter the task ID: ");
+                TaskItem task = _taskManager.FindById(id);
+
+                if (task == null)
+                {
+                    Console.WriteLine("No task found with ID " + id + ".");
+                }
+                else
+                {
+                    // PrintTasks needs a list, so put the one task in a list
+                    List<TaskItem> found = new List<TaskItem>();
+                    found.Add(task);
+                    Console.WriteLine();
+                    PrintTasks(found);
+                }
+            }
+            else if (choice == "2")
+            {
+                string keyword = ReadText("Enter a word to search for: ");
+                List<TaskItem> results = _taskManager.SearchByKeyword(keyword);
+
+                Console.WriteLine();
+                Console.WriteLine(results.Count + " task(s) found.");
+
+                if (results.Count > 0)
+                {
+                    Console.WriteLine();
+                    PrintTasks(results);
+                }
+            }
+            else
+            {
+                Console.WriteLine("Invalid choice.");
+            }
+
             Pause();
         }
 
         private void SortTasks()
         {
+            Console.WriteLine("--- Sort Tasks ---");
+
+            if (_taskManager.Count == 0)
+            {
+                Console.WriteLine("No tasks yet. Add a task first.");
+                Pause();
+                return;
+            }
+
+            Console.WriteLine("1. Due date, earliest first (manual insertion sort)");
+            Console.WriteLine("2. Priority, highest first (manual bubble sort)");
+            Console.WriteLine("3. Due date, earliest first (built-in List.Sort)");
+            Console.Write("Choose: ");
+            string choice = Console.ReadLine();
             Console.WriteLine();
-            Console.WriteLine("[Sort tasks] - coming soon");
+
+            List<TaskItem> sorted = null;
+            string method = "";
+
+            if (choice == "1")
+            {
+                ISortStrategy strategy = new SortByDueDate();
+                sorted = _taskManager.SortTasks(strategy);
+                method = strategy.Name;
+            }
+            else if (choice == "2")
+            {
+                ISortStrategy strategy = new SortByPriority();
+                sorted = _taskManager.SortTasks(strategy);
+                method = strategy.Name;
+            }
+            else if (choice == "3")
+            {
+                sorted = _taskManager.SortWithBuiltIn();
+                method = "Due date, earliest first (built-in List.Sort)";
+            }
+
+            if (sorted == null)
+            {
+                Console.WriteLine("Invalid choice.");
+            }
+            else
+            {
+                Console.WriteLine("Sorted by: " + method);
+                Console.WriteLine();
+                PrintTasks(sorted);
+            }
+
             Pause();
         }
 
+        // ---------- Placeholders (coming soon) ----------
+
         private void ExportReport()
         {
-            Console.WriteLine();
             Console.WriteLine("[Export report] - coming soon");
             Pause();
         }
 
         private void ViewLog()
         {
-            Console.WriteLine();
             Console.WriteLine("[View activity log] - coming soon");
             Pause();
         }
