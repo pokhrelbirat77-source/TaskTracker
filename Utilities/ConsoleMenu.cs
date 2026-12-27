@@ -324,7 +324,7 @@ namespace TaskTracker
                 return;
             }
 
-            Console.WriteLine($"{"ID",-4}{"Title",-25}{"Assignee",-15}{"Due",-12}{"Priority",-8}Status");
+            Console.WriteLine($"{"ID",-4}{"Title",-25}{"Assignee",-15}{"Due",-12}{"Priority",-10}Status");
             Console.WriteLine(new string('-', 75));
 
             foreach (TaskItem task in tasks)

@@ -88,7 +88,7 @@ namespace TaskTracker.Models
 
         public override string ToString()
         {
-            return $"{Id,-4}{Title,-25}{Assignee,-15}{DueDate:dd/MM/yyyy}  {Priority,-8}{Status}";
+            return $"{Id,-4}{Title,-25}{Assignee,-15}{DueDate:dd/MM/yyyy}  {Priority,-10}{Status}";
         }
     }
 }
