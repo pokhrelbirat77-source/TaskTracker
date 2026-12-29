@@ -2,8 +2,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using TaskTracker.Models;
 
-namespace TaskTracker.Models
+namespace TaskTracker
 {
     /// <summary>
     /// Represents a single task. Named TaskItem to avoid clashing with System.Threading.Tasks.Task.
@@ -37,7 +38,7 @@ namespace TaskTracker.Models
         public bool IsOverdue => Status != TaskState.Done && DueDate.Date < DateTime.Today;
         public int DaysUntilDue => (DueDate.Date - DateTime.Today).Days;
 
-        // Parameterless constructor: needed so the JSON library can rebuild saved tasks
+        // Parameterless constructor: needed so the JSON library can rebuild saved tasks later
         public TaskItem()
         {
             _title = "Untitled";
@@ -68,6 +69,22 @@ namespace TaskTracker.Models
             return value.Trim();
         }
 
+        // Friendly status text for the screen (InProgress becomes "In Progress")
+        public string StatusText()
+        {
+            if (Status == TaskState.InProgress)
+            {
+                return "In Progress";
+            }
+
+            if (Status == TaskState.ToDo)
+            {
+                return "To-Do";
+            }
+
+            return "Done";
+        }
+
         // Default sort order: earliest due date first, then highest priority
         public int CompareTo(TaskItem other)
         {
@@ -88,7 +105,7 @@ namespace TaskTracker.Models
 
         public override string ToString()
         {
-            return $"{Id,-4}{Title,-25}{Assignee,-15}{DueDate:dd/MM/yyyy}  {Priority,-10}{Status}";
+            return $"{Id,-4}{Title,-25}{Assignee,-15}{DueDate:dd/MM/yyyy}  {Priority,-10}{StatusText()}";
         }
     }
 }

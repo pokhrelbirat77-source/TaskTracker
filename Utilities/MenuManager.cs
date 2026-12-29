@@ -9,8 +9,8 @@ using TaskTracker.Models;
 namespace TaskTracker
 {
     /// <summary>
-    /// Shows the menu and talks to the user.
-    /// The data work is done by TaskManager.
+    /// Shows the menu and decides what happens for each option.
+    /// Typing is handled by InputHelper, and the data work by TaskManager.
     /// </summary>
     public class MenuManager
     {
@@ -60,7 +60,7 @@ namespace TaskTracker
                     default:
                         Console.WriteLine();
                         Console.WriteLine("Invalid option. Please choose a number from the menu.");
-                        Pause();
+                        InputHelper.Pause();
                         break;
                 }
             }
@@ -100,14 +100,6 @@ namespace TaskTracker
             return -1;
         }
 
-        // Waits so the user can read the message before the menu clears
-        private void Pause()
-        {
-            Console.WriteLine();
-            Console.Write("Press Enter to continue...");
-            Console.ReadLine();
-        }
-
         // ---------- Menu options ----------
 
         private void AddTask()
@@ -116,10 +108,11 @@ namespace TaskTracker
 
             try
             {
-                string title = ReadText("Title: ");
-                string assignee = ReadText("Assignee: ");
-                DateTime dueDate = ReadDate("Due date (dd/MM/yyyy): ");
-                Priority priority = ReadPriority();
+                // Max lengths match the column widths of the table
+                string title = InputHelper.ReadText("Title: ", 24);
+                string assignee = InputHelper.ReadText("Assignee: ", 14);
+                DateTime dueDate = InputHelper.ReadDate("Due date (dd/MM/yyyy): ");
+                Priority priority = InputHelper.ReadPriority();
 
                 TaskItem task = _taskManager.CreateTask(title, assignee, dueDate, priority);
                 Console.WriteLine();
@@ -131,7 +124,7 @@ namespace TaskTracker
                 Console.WriteLine("Could not create task: " + ex.Message);
             }
 
-            Pause();
+            InputHelper.Pause();
         }
 
         private void ViewAllTasks()
@@ -140,7 +133,7 @@ namespace TaskTracker
 
             PrintTasks(_taskManager.GetAllTasks());
 
-            Pause();
+            InputHelper.Pause();
         }
 
         private void UpdateTaskStatus()
@@ -151,7 +144,7 @@ namespace TaskTracker
             if (_taskManager.Count == 0)
             {
                 Console.WriteLine("No tasks yet. Add a task first.");
-                Pause();
+                InputHelper.Pause();
                 return;
             }
 
@@ -159,21 +152,21 @@ namespace TaskTracker
             PrintTasks(_taskManager.GetAllTasks());
             Console.WriteLine();
 
-            int id = ReadInt("Enter the ID of the task to update: ");
+            int id = InputHelper.ReadInt("Enter the ID of the task to update: ");
             TaskItem task = _taskManager.FindById(id);
 
             if (task == null)
             {
                 Console.WriteLine("No task found with ID " + id + ".");
-                Pause();
+                InputHelper.Pause();
                 return;
             }
 
             Console.WriteLine();
             Console.WriteLine("Selected: " + task);
-            Console.WriteLine("Current status: " + task.Status);
+            Console.WriteLine("Current status: " + task.StatusText());
 
-            TaskState newStatus = ReadStatus();
+            TaskState newStatus = InputHelper.ReadStatus();
 
             if (newStatus == task.Status)
             {
@@ -183,10 +176,10 @@ namespace TaskTracker
             {
                 _taskManager.UpdateStatus(id, newStatus);
                 Console.WriteLine();
-                Console.WriteLine("Task " + id + " is now: " + newStatus);
+                Console.WriteLine("Task " + id + " is now: " + task.StatusText());
             }
 
-            Pause();
+            InputHelper.Pause();
         }
 
         private void SearchTasks()
@@ -196,7 +189,7 @@ namespace TaskTracker
             if (_taskManager.Count == 0)
             {
                 Console.WriteLine("No tasks yet. Add a task first.");
-                Pause();
+                InputHelper.Pause();
                 return;
             }
 
@@ -208,7 +201,7 @@ namespace TaskTracker
 
             if (choice == "1")
             {
-                int id = ReadInt("Enter the task ID: ");
+                int id = InputHelper.ReadInt("Enter the task ID: ");
                 TaskItem task = _taskManager.FindById(id);
 
                 if (task == null)
@@ -226,7 +219,7 @@ namespace TaskTracker
             }
             else if (choice == "2")
             {
-                string keyword = ReadText("Enter a word to search for: ");
+                string keyword = InputHelper.ReadText("Enter a word to search for: ", 50);
                 List<TaskItem> results = _taskManager.SearchByKeyword(keyword);
 
                 Console.WriteLine();
@@ -243,7 +236,7 @@ namespace TaskTracker
                 Console.WriteLine("Invalid choice.");
             }
 
-            Pause();
+            InputHelper.Pause();
         }
 
         private void SortTasks()
@@ -253,7 +246,7 @@ namespace TaskTracker
             if (_taskManager.Count == 0)
             {
                 Console.WriteLine("No tasks yet. Add a task first.");
-                Pause();
+                InputHelper.Pause();
                 return;
             }
 
@@ -296,7 +289,7 @@ namespace TaskTracker
                 PrintTasks(sorted);
             }
 
-            Pause();
+            InputHelper.Pause();
         }
 
         // ---------- Placeholders (coming soon) ----------
@@ -304,13 +297,13 @@ namespace TaskTracker
         private void ExportReport()
         {
             Console.WriteLine("[Export report] - coming soon");
-            Pause();
+            InputHelper.Pause();
         }
 
         private void ViewLog()
         {
             Console.WriteLine("[View activity log] - coming soon");
-            Pause();
+            InputHelper.Pause();
         }
 
         // ---------- Display helper ----------
@@ -325,105 +318,11 @@ namespace TaskTracker
             }
 
             Console.WriteLine($"{"ID",-4}{"Title",-25}{"Assignee",-15}{"Due",-12}{"Priority",-10}Status");
-            Console.WriteLine(new string('-', 75));
+            Console.WriteLine(new string('-', 77));
 
             foreach (TaskItem task in tasks)
             {
                 Console.WriteLine(task);
-            }
-        }
-
-        // ---------- Input helpers ----------
-
-        // Keeps asking until the user types something (not empty)
-        private string ReadText(string prompt)
-        {
-            string input;
-
-            do
-            {
-                Console.Write(prompt);
-                input = Console.ReadLine();
-
-                if (string.IsNullOrWhiteSpace(input))
-                {
-                    Console.WriteLine("This field cannot be empty.");
-                }
-            } while (string.IsNullOrWhiteSpace(input));
-
-            return input;
-        }
-
-        // Keeps asking until the user types a whole number
-        private int ReadInt(string prompt)
-        {
-            int number;
-
-            while (true)
-            {
-                Console.Write(prompt);
-                string input = Console.ReadLine();
-
-                if (int.TryParse(input, out number))
-                {
-                    return number;
-                }
-
-                Console.WriteLine("Please enter a valid number.");
-            }
-        }
-
-        // Keeps asking until the user types a valid date in dd/MM/yyyy format
-        private DateTime ReadDate(string prompt)
-        {
-            DateTime date;
-
-            while (true)
-            {
-                Console.Write(prompt);
-                string input = Console.ReadLine();
-
-                if (DateTime.TryParseExact(input, "dd/MM/yyyy", CultureInfo.InvariantCulture,
-                                           DateTimeStyles.None, out date))
-                {
-                    return date;
-                }
-
-                Console.WriteLine("Invalid date. Example: 25/12/2026");
-            }
-        }
-
-        // Lets the user pick a priority by number
-        private Priority ReadPriority()
-        {
-            while (true)
-            {
-                Console.WriteLine("Priority: 1 = Low, 2 = Medium, 3 = High");
-                Console.Write("Choose priority: ");
-                string input = Console.ReadLine();
-
-                if (input == "1") return Priority.Low;
-                if (input == "2") return Priority.Medium;
-                if (input == "3") return Priority.High;
-
-                Console.WriteLine("Please enter 1, 2 or 3.");
-            }
-        }
-
-        // Lets the user pick a new status by number
-        private TaskState ReadStatus()
-        {
-            while (true)
-            {
-                Console.WriteLine("New status: 1 = To-Do, 2 = In Progress, 3 = Done");
-                Console.Write("Choose status: ");
-                string input = Console.ReadLine();
-
-                if (input == "1") return TaskState.ToDo;
-                if (input == "2") return TaskState.InProgress;
-                if (input == "3") return TaskState.Done;
-
-                Console.WriteLine("Please enter 1, 2 or 3.");
             }
         }
     }

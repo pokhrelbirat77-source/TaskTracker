@@ -52,7 +52,8 @@
     <Compile Include="Services\SortByDueDate.cs" />
     <Compile Include="Services\SortByPriority.cs" />
     <Compile Include="Services\TaskManager.cs" />
-    <Compile Include="Utilities\ConsoleMenu.cs" />
+    <Compile Include="Utilities\InputHelper.cs" />
+    <Compile Include="Utilities\MenuManager.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
