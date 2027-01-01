@@ -8,7 +8,7 @@ using TaskTracker.Models;
 namespace TaskTracker
 {
     /// <summary>
-    /// Stores all the tasks, creates new ones with unique IDs, finds, updates,
+    /// Stores all the tasks, creates new ones with unique IDs, finds, edits,
     /// searches and sorts them. Saves through a repository after every change.
     /// </summary>
     public class TaskManager
@@ -63,6 +63,28 @@ namespace TaskTracker
             {
                 Warning = _repository.LastError;
             }
+        }
+
+        // Automatic due date used when the user just presses Enter:
+        // High = 3 days, Medium = 7 days, Low = 14 days from today
+        public DateTime GetSuggestedDueDate(Priority priority)
+        {
+            int days;
+
+            if (priority == Priority.High)
+            {
+                days = 3;
+            }
+            else if (priority == Priority.Medium)
+            {
+                days = 7;
+            }
+            else
+            {
+                days = 14;
+            }
+
+            return DateTime.Today.AddDays(days);
         }
 
         // Creates a new task, gives it the next unique ID and adds it to the list
@@ -134,6 +156,46 @@ namespace TaskTracker
             }
 
             task.Status = newStatus;
+            SaveChanges();
+
+            return true;
+        }
+
+        // Changes any details of a task. Returns false if the ID does not exist.
+        // Everything is checked BEFORE anything is changed, so a bad value
+        // can never leave the task half-edited.
+        public bool EditTask(int id, string title, string assignee, DateTime dueDate,
+                             Priority priority, TaskState status)
+        {
+            TaskItem task = FindById(id);
+
+            if (task == null)
+            {
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(title))
+            {
+                throw new ArgumentException("Title cannot be empty.");
+            }
+
+            if (string.IsNullOrWhiteSpace(assignee))
+            {
+                throw new ArgumentException("Assignee cannot be empty.");
+            }
+
+            // A NEW due date cannot be in the past (keeping the old one is fine)
+            if (dueDate.Date != task.DueDate.Date && dueDate.Date < DateTime.Today)
+            {
+                throw new ArgumentException("Due date cannot be in the past.");
+            }
+
+            task.Title = title;
+            task.Assignee = assignee;
+            task.DueDate = dueDate;
+            task.Priority = priority;
+            task.Status = status;
+
             SaveChanges();
 
             return true;

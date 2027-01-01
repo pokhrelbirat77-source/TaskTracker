@@ -48,15 +48,18 @@ namespace TaskTracker
                         UpdateTaskStatus();
                         break;
                     case 4:
-                        SearchTasks();
+                        EditTask();
                         break;
                     case 5:
-                        SortTasks();
+                        SearchTasks();
                         break;
                     case 6:
-                        ExportReport();
+                        SortTasks();
                         break;
                     case 7:
+                        ExportReport();
+                        break;
+                    case 8:
                         ViewLog();
                         break;
                     case 0:
@@ -83,10 +86,11 @@ namespace TaskTracker
             Console.WriteLine("1. Add a new task");
             Console.WriteLine("2. View all tasks");
             Console.WriteLine("3. Update task status");
-            Console.WriteLine("4. Search tasks");
-            Console.WriteLine("5. Sort tasks");
-            Console.WriteLine("6. Export report (overdue / upcoming)");
-            Console.WriteLine("7. View activity log");
+            Console.WriteLine("4. Edit task details");
+            Console.WriteLine("5. Search tasks");
+            Console.WriteLine("6. Sort tasks");
+            Console.WriteLine("7. Export report (overdue / upcoming)");
+            Console.WriteLine("8. View activity log");
             Console.WriteLine("0. Exit");
             Console.WriteLine("-------------------------------------");
         }
@@ -128,8 +132,15 @@ namespace TaskTracker
                 // Max lengths match the column widths of the table
                 string title = InputHelper.ReadText("Title: ", 24);
                 string assignee = InputHelper.ReadText("Assignee: ", 14);
-                DateTime dueDate = InputHelper.ReadDate("Due date (dd/MM/yyyy): ");
+
+                // Priority is asked BEFORE the date, because the automatic date depends on it
                 Priority priority = InputHelper.ReadPriority();
+
+                Console.WriteLine();
+                Console.WriteLine("Tip: press Enter to get an automatic due date");
+                Console.WriteLine("(High = 3 days, Medium = 7 days, Low = 14 days).");
+                DateTime suggested = _taskManager.GetSuggestedDueDate(priority);
+                DateTime dueDate = InputHelper.ReadNewDueDate("Due date (dd/MM/yyyy) or Enter: ", suggested);
 
                 TaskItem task = _taskManager.CreateTask(title, assignee, dueDate, priority);
                 Console.WriteLine();
@@ -199,6 +210,134 @@ namespace TaskTracker
             }
 
             InputHelper.Pause();
+        }
+
+        // Lets the user fix one field, or go through all fields, of an existing task
+        private void EditTask()
+        {
+            Console.WriteLine("--- Edit Task Details ---");
+
+            if (_taskManager.Count == 0)
+            {
+                Console.WriteLine("No tasks yet. Add a task first.");
+                InputHelper.Pause();
+                return;
+            }
+
+            PrintTasks(_taskManager.GetAllTasks());
+            Console.WriteLine();
+
+            int id = InputHelper.ReadInt("Enter the ID of the task to edit: ");
+            TaskItem task = _taskManager.FindById(id);
+
+            if (task == null)
+            {
+                Console.WriteLine("No task found with ID " + id + ".");
+                InputHelper.Pause();
+                return;
+            }
+
+            // Stay in this small menu so several mistakes can be fixed one after another
+            bool editing = true;
+
+            while (editing)
+            {
+                Console.Clear();
+                Console.WriteLine("--- Editing Task " + task.Id + " ---");
+                PrintTasks(new List<TaskItem> { task });
+                Console.WriteLine();
+                Console.WriteLine("What do you want to change?");
+                Console.WriteLine("1. Title");
+                Console.WriteLine("2. Assignee");
+                Console.WriteLine("3. Due date");
+                Console.WriteLine("4. Priority");
+                Console.WriteLine("5. Status");
+                Console.WriteLine("6. Go through all fields (Enter keeps a value)");
+                Console.WriteLine("0. Finish editing");
+                Console.Write("Choose: ");
+                string choice = Console.ReadLine();
+                Console.WriteLine();
+
+                // Start with the current values, then change only what the user picked
+                string title = task.Title;
+                string assignee = task.Assignee;
+                DateTime dueDate = task.DueDate;
+                Priority priority = task.Priority;
+                TaskState status = task.Status;
+
+                if (choice == "0")
+                {
+                    editing = false;
+                    continue;
+                }
+                else if (choice == "1")
+                {
+                    title = InputHelper.ReadOptionalText("Title", task.Title, 24);
+                }
+                else if (choice == "2")
+                {
+                    assignee = InputHelper.ReadOptionalText("Assignee", task.Assignee, 14);
+                }
+                else if (choice == "3")
+                {
+                    dueDate = InputHelper.ReadOptionalDate("Due date", task.DueDate);
+                }
+                else if (choice == "4")
+                {
+                    priority = InputHelper.ReadOptionalPriority(task.Priority);
+                }
+                else if (choice == "5")
+                {
+                    status = InputHelper.ReadOptionalStatus(task.Status, task.StatusText());
+                }
+                else if (choice == "6")
+                {
+                    title = InputHelper.ReadOptionalText("Title", task.Title, 24);
+                    assignee = InputHelper.ReadOptionalText("Assignee", task.Assignee, 14);
+                    priority = InputHelper.ReadOptionalPriority(task.Priority);
+                    dueDate = InputHelper.ReadOptionalDate("Due date", task.DueDate);
+                    status = InputHelper.ReadOptionalStatus(task.Status, task.StatusText());
+                }
+                else
+                {
+                    Console.WriteLine("Invalid choice.");
+                    InputHelper.Pause();
+                    continue;
+                }
+
+                SaveEdit(task, title, assignee, dueDate, priority, status);
+                InputHelper.Pause();
+            }
+        }
+
+        // Saves an edit if something really changed, and shows the result
+        private void SaveEdit(TaskItem task, string title, string assignee, DateTime dueDate,
+                              Priority priority, TaskState status)
+        {
+            bool changed = title != task.Title
+                           || assignee != task.Assignee
+                           || dueDate.Date != task.DueDate.Date
+                           || priority != task.Priority
+                           || status != task.Status;
+
+            if (!changed)
+            {
+                Console.WriteLine("Nothing changed.");
+                return;
+            }
+
+            try
+            {
+                _taskManager.EditTask(task.Id, title, assignee, dueDate, priority, status);
+                Console.WriteLine();
+                Console.WriteLine("Task " + task.Id + " updated and saved.");
+                PrintWarning();
+            }
+            catch (ArgumentException ex)
+            {
+                Console.WriteLine();
+                Console.WriteLine("Could not update task: " + ex.Message);
+            }
         }
 
         private void SearchTasks()
