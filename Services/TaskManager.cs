@@ -8,15 +8,62 @@ using TaskTracker.Models;
 namespace TaskTracker
 {
     /// <summary>
-    /// Stores all the tasks in a List, creates new ones with unique IDs,
-    /// finds tasks, updates their status, searches and sorts.
+    /// Stores all the tasks, creates new ones with unique IDs, finds, updates,
+    /// searches and sorts them. Saves through a repository after every change.
     /// </summary>
     public class TaskManager
     {
-        private List<TaskItem> _tasks = new List<TaskItem>();
-        private int _nextId = 1;
+        private List<TaskItem> _tasks;
+        private int _nextId;
+        private readonly ITaskRepository _repository;
 
         public int Count => _tasks.Count;
+
+        // Holds a message if loading or saving had a problem (empty if fine)
+        public string Warning { get; private set; }
+
+        // The repository is given to us (we don't care if it is JSON or something else)
+        public TaskManager(ITaskRepository repository)
+        {
+            _repository = repository;
+
+            // Load the saved tasks when the program starts
+            _tasks = _repository.Load();
+            Warning = _repository.LastError;
+
+            _nextId = GetNextId();
+        }
+
+        // Next ID = highest saved ID + 1, so IDs stay unique after loading
+        private int GetNextId()
+        {
+            int highest = 0;
+
+            foreach (TaskItem task in _tasks)
+            {
+                if (task.Id > highest)
+                {
+                    highest = task.Id;
+                }
+            }
+
+            return highest + 1;
+        }
+
+        // Saves all tasks and remembers a warning if it failed
+        private void SaveChanges()
+        {
+            bool saved = _repository.Save(_tasks);
+
+            if (saved)
+            {
+                Warning = "";
+            }
+            else
+            {
+                Warning = _repository.LastError;
+            }
+        }
 
         // Creates a new task, gives it the next unique ID and adds it to the list
         public TaskItem CreateTask(string title, string assignee, DateTime dueDate, Priority priority)
@@ -29,6 +76,8 @@ namespace TaskTracker
             TaskItem task = new TaskItem(_nextId, title, assignee, dueDate, priority);
             _tasks.Add(task);
             _nextId++;
+
+            SaveChanges();
 
             return task;
         }
@@ -85,6 +134,8 @@ namespace TaskTracker
             }
 
             task.Status = newStatus;
+            SaveChanges();
+
             return true;
         }
 

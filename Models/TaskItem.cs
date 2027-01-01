@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -34,11 +35,14 @@ namespace TaskTracker
             set => _assignee = ValidateText(value, nameof(Assignee));
         }
 
-        // Calculated properties (not stored, so they never go out of date)
+        // Calculated properties: [JsonIgnore] stops them being saved in the file
+        [JsonIgnore]
         public bool IsOverdue => Status != TaskState.Done && DueDate.Date < DateTime.Today;
+
+        [JsonIgnore]
         public int DaysUntilDue => (DueDate.Date - DateTime.Today).Days;
 
-        // Parameterless constructor: needed so the JSON library can rebuild saved tasks later
+        // Parameterless constructor: needed so the JSON library can rebuild saved tasks
         public TaskItem()
         {
             _title = "Untitled";

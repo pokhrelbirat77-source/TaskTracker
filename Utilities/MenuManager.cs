@@ -14,12 +14,19 @@ namespace TaskTracker
     /// </summary>
     public class MenuManager
     {
-        // The object that stores all the tasks
-        private TaskManager _taskManager = new TaskManager();
+        // The manager uses a JSON repository, so tasks are saved between sessions
+        private TaskManager _taskManager = new TaskManager(new JsonTaskRepository());
 
         // Keeps the menu running until the user chooses to exit
         public void Run()
         {
+            // If loading the file had a problem, tell the user before the menu appears
+            if (_taskManager.Warning != "")
+            {
+                PrintWarning();
+                InputHelper.Pause();
+            }
+
             bool running = true;
 
             while (running)
@@ -55,7 +62,7 @@ namespace TaskTracker
                     case 0:
                         running = false;
                         Console.WriteLine();
-                        Console.WriteLine("Goodbye!");
+                        Console.WriteLine("Goodbye! Your tasks are saved.");
                         break;
                     default:
                         Console.WriteLine();
@@ -100,6 +107,16 @@ namespace TaskTracker
             return -1;
         }
 
+        // Shows a load/save problem if there is one
+        private void PrintWarning()
+        {
+            if (_taskManager.Warning != "")
+            {
+                Console.WriteLine();
+                Console.WriteLine("WARNING: " + _taskManager.Warning);
+            }
+        }
+
         // ---------- Menu options ----------
 
         private void AddTask()
@@ -117,6 +134,7 @@ namespace TaskTracker
                 TaskItem task = _taskManager.CreateTask(title, assignee, dueDate, priority);
                 Console.WriteLine();
                 Console.WriteLine("Task created successfully! ID: " + task.Id);
+                PrintWarning();
             }
             catch (ArgumentException ex)
             {
@@ -177,6 +195,7 @@ namespace TaskTracker
                 _taskManager.UpdateStatus(id, newStatus);
                 Console.WriteLine();
                 Console.WriteLine("Task " + id + " is now: " + task.StatusText());
+                PrintWarning();
             }
 
             InputHelper.Pause();
